@@ -1,0 +1,200 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<title>Météo Vence Romantique 🌦️</title>
+
+<style>
+@font-face {
+    font-family: 'Brusher';
+    src: url('Brusher.ttf') format('truetype');
+}
+
+body {
+    margin: 0;
+    background-color: white; /* fond de page blanc */
+    font-family: 'Brusher', 'Brush Script MT', cursive;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    height: 100vh;
+}
+
+.weather-card {
+    position: relative;
+    background-color: #fff0f7; /* rose très clair */
+    border: 4px solid #c2185b; /* cadre rose foncé */
+    border-radius: 20px;
+    padding: 30px;
+    text-align: center;
+    width: 350px;
+    height: 400px;
+    overflow: hidden;
+}
+
+h2 {
+    font-size: 36px;
+    color: #8b004b;
+    margin-bottom: 10px;
+}
+
+.temp {
+    font-size: 48px;
+    color: #b0125b;
+}
+
+.emoji {
+    font-size: 60px;
+    display: inline-block;
+    margin: 10px 0;
+    animation: bounce 2s infinite;
+}
+
+/* Animations */
+@keyframes bounce {
+    0%,100%{transform: translateY(0);}
+    50%{transform: translateY(-10px);}
+}
+
+/* Soleil qui brille */
+.sun {
+    position: absolute;
+    top: 20px;
+    right: 20px;
+    font-size: 60px;
+    animation: rotate 10s linear infinite;
+}
+
+@keyframes rotate {
+    0%{transform: rotate(0deg);}
+    100%{transform: rotate(360deg);}
+}
+
+/* Nuages flottants */
+.cloud {
+    position: absolute;
+    top: 50px;
+    font-size: 50px;
+    animation: float 15s linear infinite;
+}
+
+.cloud:nth-child(1){left:-60px; animation-delay: 0s;}
+.cloud:nth-child(2){left:-120px; animation-delay: 5s;}
+.cloud:nth-child(3){left:-180px; animation-delay: 10s;}
+
+@keyframes float{
+    0%{transform: translateX(0);}
+    100%{transform: translateX(500px);}
+}
+
+/* Pluie */
+.rain {
+    position: absolute;
+    top: 100px;
+    left: 50%;
+    width: 2px;
+    height: 15px;
+    background: #00f;
+    animation: fall 1s linear infinite;
+    opacity: 0.5;
+}
+
+.rain:nth-child(1){left:20%; animation-delay:0s;}
+.rain:nth-child(2){left:40%; animation-delay:0.2s;}
+.rain:nth-child(3){left:60%; animation-delay:0.4s;}
+.rain:nth-child(4){left:80%; animation-delay:0.6s;}
+
+@keyframes fall{
+    0%{top:-20px;}
+    100%{top:400px;}
+}
+
+.forecast-day {
+    margin-top: 10px;
+    font-size: 18px;
+    color: #7a003c;
+}
+</style>
+</head>
+<body>
+
+<div id="venceCard" class="weather-card">
+    <h2>VENCE</h2>
+    <div class="temp" id="venceTemp"></div>
+    <div class="emoji" id="venceEmoji"></div>
+    <div id="venceForecast"></div>
+
+    <!-- Soleil -->
+    <div id="sun" class="sun">☀️</div>
+
+    <!-- Nuages -->
+    <div class="cloud">☁️</div>
+    <div class="cloud">☁️</div>
+    <div class="cloud">☁️</div>
+
+    <!-- Pluie -->
+    <div class="rain"></div>
+    <div class="rain"></div>
+    <div class="rain"></div>
+    <div class="rain"></div>
+</div>
+
+<script>
+const weatherEmojis = {
+    0: "☀️",
+    1: "🌤️",
+    2: "⛅",
+    3: "☁️",
+    45: "🌫️",
+    48: "🌫️",
+    51: "🌦️",
+    61: "🌧️",
+    63: "🌧️",
+    65: "🌧️",
+    80: "🌦️",
+    95: "⛈️",
+    99: "⛈️"
+};
+
+function getWeatherVence() {
+    const lat = 43.7089;
+    const lon = 7.1139;
+    const url = `https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}` +
+                `&current_weather=true&daily=weathercode,temperature_2m_max,temperature_2m_min&timezone=auto`;
+
+    fetch(url)
+    .then(resp=>resp.json())
+    .then(data=>{
+        const cur = data.current_weather;
+        const daily = data.daily;
+
+        // Température actuelle
+        document.getElementById("venceTemp").textContent = Math.round(cur.temperature)+"°C";
+
+        // Emoji météo
+        const code = cur.weathercode;
+        document.getElementById("venceEmoji").textContent = weatherEmojis[code] || "❓";
+
+        // Forecast du jour seulement
+        const d = daily.time[0];
+        const wCode = daily.weathercode[0];
+        const emoji = weatherEmojis[wCode] || "❓";
+        document.getElementById("venceForecast").innerHTML = 
+            `<div class="forecast-day">${d}: ${emoji} ${Math.round(daily.temperature_2m_max[0])}° / ${Math.round(daily.temperature_2m_min[0])}°</div>`;
+
+        // Gérer animations soleil/nuages/pluie selon code météo
+        document.getElementById("sun").style.display = (code === 0 || code === 1) ? "block" : "none";
+        const clouds = document.querySelectorAll(".cloud");
+        clouds.forEach(c=>c.style.display = (code >= 2 && code <= 3 || code==45 || code==48) ? "block" : "none");
+        const rains = document.querySelectorAll(".rain");
+        rains.forEach(r=>r.style.display = (code >= 51 && code <= 65 || code==80 || code>=95) ? "block" : "none");
+    })
+    .catch(e=>console.error("Erreur météo:", e));
+}
+
+// Charger la météo Vence
+getWeatherVence();
+</script>
+
+</body>
+</html>
